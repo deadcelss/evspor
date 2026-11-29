@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>EvSpor</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top">
+  <div id="title">EvSpor</div>
+  <button id="btnSettings" class="iconbtn" aria-label="Ayarlar">⚙️</button>
+</header>
+<main id="main"></main>
+<nav id="tabs">
+  <button data-tab="bugun" class="on"><span>🏠</span>Bugün</button>
+  <button data-tab="plan"><span>📅</span>Plan</button>
+  <button data-tab="beslenme"><span>🍽️</span>Beslenme</button>
+  <button data-tab="ilerleme"><span>📈</span>İlerleme</button>
+  <button data-tab="ogren"><span>📚</span>Öğren</button>
+</nav>
+<div id="modal" class="hidden"><div id="modalBox"></div></div>
+<div id="workout" class="hidden"></div>
+<div id="toast" class="hidden"></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
