@@ -677,7 +677,7 @@ function openSettings() {
    <div class="card" style="margin-top:14px"><h3>Yedekleme</h3><p class="xs mut">Tüm veriler sadece bu telefonda saklanır. Tarayıcı verisini silersen kaybolur; ara ara yedek al.</p>
     <div class="row"><button class="btn sec" style="flex:1" onclick="exportData()">⬇ Yedeği indir</button><label class="btn sec" style="flex:1;text-align:center">⬆ Yedeği yükle<input type="file" accept=".json,application/json" class="hidden" onchange="importData(this)"></label></div></div>
    <div class="card"><h3>Sıfırlama</h3><div class="col"><button class="btn sec" onclick="resetLevels()">Hareket seviyelerini ve set ayarını sıfırla</button><button class="btn bad" onclick="resetAll()">Tüm verileri sil</button></div></div>
-   <p class="xs mut">EvSpor · Görseller: free-exercise-db (Unlicense). Genel bilgi amaçlıdır, tıbbi tavsiye değildir.</p>`);
+   <p class="xs mut">EvSpor sürüm ${SURUM} · Görseller: free-exercise-db (Unlicense). Genel bilgi amaçlıdır, tıbbi tavsiye değildir.</p>`);
   bindProfilForm(p);
   $('#setSave').onclick = () => {
     readProfilForm(p); if (!p.yas || !p.boy || !p.kilo) return toast('Yaş, boy ve kilo gerekli');
@@ -699,4 +699,10 @@ function resetAll() { if (!confirm('TÜM veriler (antrenmanlar, kilo, beslenme) 
 
 // ---------- Başlat ----------
 render();
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+const SURUM = '1.2';
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  // yeni sürüm bulununca sayfayı bir kez yenile
+  const hadCtrl = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtrl && !reloaded) { reloaded = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
+}
