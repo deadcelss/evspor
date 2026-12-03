@@ -11,7 +11,7 @@ const EKIP_AD = { dambil: 'Dambıl', bant: 'Direnç bandı', barfiks: 'Barfiks b
 let S = load();
 function defState() {
   return { profil: null, levels: {}, agirlik: {}, artir: {}, zorSay: {}, hacim: 0, kolaySay: 0,
-    logs: [], kilo: [], olcu: [], yemek: {}, su: {}, ozelYemek: [], aktif: null };
+    logs: [], kilo: [], olcu: [], yemek: {}, su: {}, ozelYemek: [], aktif: null, degis: {} };
 }
 function load() {
   try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) return Object.assign(defState(), d); } catch (e) {}
@@ -75,9 +75,9 @@ function restFor(exId) { const ex = EX[exId]; return ex.tur === 'bilesik' ? 90 :
 function planDay(dayKey) {
   const g = GUNLER[dayKey];
   let items = g.kaliplar.map((pk, i) => {
-    const e = exFor(pk); const id = e.id;
+    const sw = swapNow(dayKey, pk); const id = sw || exFor(pk).id;
     let sets = 3 + (i < 3 ? Math.max(0, S.hacim) : 0) + (i >= 3 ? Math.min(0, S.hacim) : 0);
-    return { pk, id, sets, range: rangeFor(id), rest: restFor(id) };
+    return { pk, id, gun: dayKey, swapped: !!sw, sets, range: rangeFor(id), rest: restFor(id) };
   });
   // aynı hareket iki kez çıkarsa ikincisini atla
   const seen = new Set(); items = items.filter(x => (seen.has(x.id) ? false : seen.add(x.id)));
@@ -88,6 +88,73 @@ function planDay(dayKey) {
   }
   return items;
 }
+// ---------- Hareket değiştirme (geri alınabilir) ----------
+// S.degis["gun|kalıp"] = [ilk değişiklik, ikinci değişiklik, ...]; geçerli olan sonuncusu
+const BOLGE = [
+  { ad: 'Göğüs', k: ['yatay_itis', 'egimli_itis', 'gogus_izole'], ek: [] },
+  { ad: 'Omuz', k: ['dikey_itis', 'yan_omuz', 'arka_omuz'], ek: [] },
+  { ad: 'Arka kol', k: ['triceps'], ek: ['dar_sinav'] },
+  { ad: 'Sırt', k: ['yatay_cekis', 'tek_kol_cekis', 'dikey_cekis'], ek: ['superman'] },
+  { ad: 'Ön kol', k: ['biceps', 'biceps2'], ek: [] },
+  { ad: 'Ön bacak', k: ['squat', 'tek_bacak', 'hamle'], ek: ['ziplamali_squat'] },
+  { ad: 'Arka bacak ve kalça', k: ['hinge', 'kopru', 'kalca_izole'], ek: [] },
+  { ad: 'Baldır', k: ['kalf'], ek: [] },
+  { ad: 'Karın', k: ['karin_a', 'karin_b', 'karin_c'], ek: ['mekik', 'dag_tirmanisi'] },
+];
+const swKey = (gun, pk) => gun + '|' + pk;
+function swapStack(gun, pk) { S.degis = S.degis || {}; return S.degis[swKey(gun, pk)] || []; }
+function swapNow(gun, pk) { const st = swapStack(gun, pk); const id = st[st.length - 1]; return id && EX[id] && hasEkip(EX[id].ekip) ? id : null; }
+function bolgeOf(pk) { return BOLGE.find(b => b.k.includes(pk)); }
+function alternatifler(gun, pk) {
+  const b = bolgeOf(pk); if (!b) return [];
+  const ids = new Set(b.ek);
+  b.k.forEach(k => PATTERN[k].zincir.forEach(z => z.list.forEach(id => ids.add(id))));
+  const gunde = new Set(planDay(gun).map(x => x.id));
+  return [...ids].filter(id => EX[id] && hasEkip(EX[id].ekip) && !gunde.has(id));
+}
+function openSwap(gun, pk) {
+  const cur = planDay(gun).find(x => x.pk === pk); if (!cur) return;
+  const st = swapStack(gun, pk), orig = exFor(pk).id, b = bolgeOf(pk), alts = alternatifler(gun, pk);
+  const prev = st.length > 1 ? st[st.length - 2] : orig;
+  modal(`<div class="mhead"><h3>Hareketi değiştir</h3><button class="x" onclick="closeModal()">✕</button></div>
+   <div class="sm mut">${esc(GUNLER[gun].ad)} · Bölge: <b>${esc(b ? b.ad : '')}</b></div>
+   <div class="card" style="background:var(--card2);margin-top:10px"><div class="xs mut">Şu anki hareket</div><div class="b">${esc(EX[cur.id].ad)}</div>
+    ${st.length ? `<div class="xs mut" style="margin-top:8px">Değişiklik geçmişi: ${[orig, ...st].map((id, i) => `${i === st.length ? '<b style="color:var(--tx)">' : ''}${esc(EX[id]?.ad || id)}${i === st.length ? '</b>' : ''}`).join(' → ')}</div>
+     <div class="row" style="margin-top:10px"><button class="btn sec small" style="flex:1" onclick="undoSwap('${gun}','${pk}')">↩ Geri al<br><span class="xs mut">${esc(EX[prev].ad)}</span></button>
+     ${st.length > 1 ? `<button class="btn sec small" style="flex:1" onclick="resetSwap('${gun}','${pk}')">⟲ Orijinale dön<br><span class="xs mut">${esc(EX[orig].ad)}</span></button>` : ''}</div>` : '<div class="xs mut" style="margin-top:6px">Bu, planın orijinal hareketi.</div>'}
+   </div>
+   <h3>Aynı bölgeyi çalıştıran hareketler</h3>
+   ${alts.length ? alts.map(id => { const ex = EX[id]; return `<div class="exitem"><div class="thumb" onclick="openEx('${id}')">${animHtml(ex).replace('class="exanim', 'style="width:56px;height:56px" class="exanim')}</div>
+     <div class="info" onclick="openEx('${id}')"><div class="nm sm">${esc(ex.ad)}${id === orig ? ' <span class="chip">orijinal</span>' : ''}</div><div class="xs mut">${esc(ex.kas)} · ${ex.ekip.length ? ex.ekip.map(e => EKIP_AD[e]).join(', ') : 'Ekipmansız'}</div></div>
+     <button class="btn small" onclick="doSwap('${gun}','${pk}','${id}')">Seç</button></div>`; }).join('') : '<p class="sm mut">Elindeki ekipmanla bu bölge için başka hareket yok. Ayarlar\'dan ekipman eklersen seçenek artar.</p>'}
+   <div class="xs mut" style="margin-top:10px">Değişiklik bu günün planında kalıcıdır (her hafta geçerli), istediğin zaman geri alabilirsin. Hareketin adına dokunursan nasıl yapıldığını görürsün.</div>`);
+}
+function doSwap(gun, pk, id) {
+  S.degis = S.degis || {}; const k = swKey(gun, pk);
+  if (id === exFor(pk).id && !(S.degis[k] || []).length) return closeModal();
+  (S.degis[k] = S.degis[k] || []).push(id); save(); applySwapToWorkout(gun, pk);
+  toast('Değiştirildi: ' + esc(EX[id].ad)); openSwap(gun, pk); refreshAfterSwap();
+}
+function undoSwap(gun, pk) {
+  const k = swKey(gun, pk); const st = S.degis[k] || []; if (!st.length) return;
+  st.pop(); if (!st.length) delete S.degis[k]; save(); applySwapToWorkout(gun, pk);
+  toast('Geri alındı: ' + esc(EX[planDay(gun).find(x => x.pk === pk).id].ad)); openSwap(gun, pk); refreshAfterSwap();
+}
+function resetSwap(gun, pk) {
+  if (!confirm('Tüm değişiklikler geri alınıp orijinal harekete dönülsün mü?')) return;
+  delete S.degis[swKey(gun, pk)]; save(); applySwapToWorkout(gun, pk); toast('Orijinal harekete dönüldü'); openSwap(gun, pk); refreshAfterSwap();
+}
+function applySwapToWorkout(gun, pk) {
+  // devam eden antrenman bu günse, o hareketi de güncelle
+  if (!S.aktif || S.aktif.gun !== gun) return;
+  const e = S.aktif.ex.find(x => x.pk === pk); const it = planDay(gun).find(x => x.pk === pk); if (!e || !it || e.id === it.id) return;
+  const ex = EX[it.id], prev = lastSets(it.id), kg = isWeighted(ex) ? (S.agirlik[it.id] || '') : null;
+  Object.assign(e, { id: it.id, range: it.range, rest: it.rest, sets: e.sets.map((_, i) => ({ r: prev[i]?.r ?? it.range[0], kg, done: false })) });
+  save();
+}
+function refreshAfterSwap() { if (W) renderW(); else render(); }
+function swapBtn(gun, pk, swapped) { return `<button class="btn sec small" style="flex:none;padding:6px 9px" title="Hareketi değiştir" onclick="event.stopPropagation();openSwap('${gun}','${pk}')">🔄${swapped ? '<span style="color:var(--warn)">•</span>' : ''}</button>`; }
+
 function estMin(items) {
   let s = 8 * 60 + 5 * 60; // ısınma + soğuma
   items.forEach(x => { const work = EX[x.id].tip === 'sure' ? x.range[1] : x.range[1] * 3.5; s += x.sets * (work + x.rest) + 30; });
@@ -211,7 +278,7 @@ function vBugun() {
 function exRow(x) {
   const ex = EX[x.id]; const amt = ex.tip === 'sure' ? `${x.range[0]}–${x.range[1]} sn` : `${x.range[0]}–${x.range[1]} tekrar`;
   return `<div class="exitem" onclick="openEx('${x.id}','${x.pk || ''}')"><div class="thumb">${animHtml(ex, '').replace('class="exanim', 'style="width:56px;height:56px" class="exanim')}</div>
-    <div class="info"><div class="nm">${esc(ex.ad)}</div><div class="xs mut">${x.sets} set × ${amt}${isWeighted(ex) && S.agirlik[x.id] ? ` · ${S.agirlik[x.id]} kg` : ''}</div></div><span class="mut">›</span></div>`;
+    <div class="info"><div class="nm">${esc(ex.ad)}</div><div class="xs mut">${x.sets} set × ${amt}${isWeighted(ex) && S.agirlik[x.id] ? ` · ${S.agirlik[x.id]} kg` : ''}${x.swapped ? ' · <span style="color:var(--warn)">değiştirildi</span>' : ''}</div></div>${x.gun ? swapBtn(x.gun, x.pk, x.swapped) : '<span class="mut">›</span>'}</div>`;
 }
 function weekStrip() {
   const ws = weekStart(), plan = weekPlan(), t = dow(new Date());
@@ -251,7 +318,7 @@ function openEx(id, pk) {
   let lvl = '';
   if (pk && PATTERN[pk]) {
     const e = exFor(pk);
-    if (!e.ch.ayni && e.max > 0) {
+    if (!e.ch.ayni && e.max > 0 && e.id === id) {
       lvl = `<div class="card" style="background:var(--card2)"><div class="sm b">Seviye ${e.lv + 1} / ${e.max + 1}</div>
       <div class="xs mut" style="margin:4px 0 8px">${e.ch.list.map((x, i) => `${i === e.lv ? '<b style="color:var(--tx)">' : ''}${i + 1}. ${esc(EX[x].ad)}${i === e.lv ? '</b>' : ''}`).join('<br>')}</div>
       <div class="row"><button class="btn sec small" style="flex:1" ${e.lv === 0 ? 'disabled' : ''} onclick="setLevel('${pk}',-1)">⬇ Daha kolay</button><button class="btn sec small" style="flex:1" ${e.lv === e.max ? 'disabled' : ''} onclick="setLevel('${pk}',1)">⬆ Daha zor</button></div>
@@ -325,7 +392,7 @@ function renderW() {
     const sideNote = /Her (bacak|kol|taraf)|Her iki taraf|her taraf/i.test(ex.adim.join(' ')) ? '<div class="xs mut">↔ Tekrar/süre her taraf için ayrı.</div>' : '';
     body = `<h2 style="margin-bottom:4px">${esc(ex.ad)}</h2><div class="sm mut" style="margin-bottom:10px">${e.sets.length} set × ${amt} · dinlenme ${e.rest} sn</div>
      ${animHtml(ex, 'large')}
-     <div class="row" style="margin:10px 0"><button class="btn sec small" style="flex:1" onclick="openEx('${e.id}','${e.pk}')">📖 Nasıl yapılır</button><a class="yt" style="flex:1;padding:7px;font-size:13px" href="${ytUrl(ex)}" target="_blank" rel="noopener">▶ Video</a></div>
+     <div class="row" style="margin:10px 0"><button class="btn sec small" style="flex:1" onclick="openEx('${e.id}','${e.pk}')">📖 Nasıl yapılır</button><button class="btn sec small" style="flex:1" onclick="openSwap('${W.gun}','${e.pk}')">🔄 Değiştir</button><a class="yt" style="flex:1;padding:7px;font-size:13px" href="${ytUrl(ex)}" target="_blank" rel="noopener">▶ Video</a></div>
      ${sideNote}
      ${w && !S.agirlik[e.id] ? '<div class="infobox" style="margin-bottom:8px">İlk kez yapıyorsun: 8–12 tekrarı zorlanarak ama düzgün formla yapabileceğin bir ağırlık seç. Emin değilsen hafif başla.</div>' : ''}
      ${w && S.artir[e.id] ? '<div class="okbox" style="margin-bottom:8px">Geçen sefer tüm setleri tamamladın → ağırlığı 2 kg artırdık. Ağır gelirse düşür.</div>' : ''}
