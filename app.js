@@ -63,11 +63,13 @@ function exFor(pk) {
   const ch = chainFor(pk); const lv = Math.min(S.levels[pk] || 0, ch.list.length - 1);
   return { id: ch.list[lv], lv, max: ch.list.length - 1, ch };
 }
-function isWeighted(ex) { return ex.ekip.includes('dambil'); }
+function isWeighted(ex) { return ex.ekip.includes('dambil') && !ex.vucut; }
 function rangeFor(exId) {
   const ex = EX[exId];
   if (ex.tip === 'sure') return exId === 'dag_tirmanisi' ? [20, 40] : exId === 'havlu_curl' ? [15, 30] : [20, 45];
-  if (isWeighted(ex)) return ex.tur === 'bilesik' ? [8, 12] : [10, 15];
+  if (ex.aralik && isWeighted(ex) && sabitMi()) return ex.aralik;
+  if (isWeighted(ex)) return sabitMi() ? [12, 20] : ex.tur === 'bilesik' ? [8, 12] : [10, 15];
+  if (ex.ekip.includes('bant')) return ex.tur === 'bilesik' ? [12, 20] : [15, 25];
   if (['patlayici_sinav', 'amuda_sinav', 'yer_hamstring', 'barfiks', 'chinup', 'negatif_barfiks'].includes(exId)) return [3, 8];
   return [8, 15];
 }
@@ -76,7 +78,7 @@ function planDay(dayKey) {
   const g = GUNLER[dayKey];
   let items = g.kaliplar.map((pk, i) => {
     const sw = swapNow(dayKey, pk); const id = sw || exFor(pk).id;
-    let sets = 3 + (i < 3 ? Math.max(0, S.hacim) : 0) + (i >= 3 ? Math.min(0, S.hacim) : 0);
+    let sets = ((g.setler && g.setler[i]) || 3) + (i < 3 ? Math.max(0, S.hacim) : 0) + (i >= 3 ? Math.min(0, S.hacim) : 0);
     return { pk, id, gun: dayKey, swapped: !!sw, sets, range: rangeFor(id), rest: restFor(id) };
   });
   // aynı hareket iki kez çıkarsa ikincisini atla
@@ -91,13 +93,13 @@ function planDay(dayKey) {
 // ---------- Hareket değiştirme (geri alınabilir) ----------
 // S.degis["gun|kalıp"] = [ilk değişiklik, ikinci değişiklik, ...]; geçerli olan sonuncusu
 const BOLGE = [
-  { ad: 'Göğüs', k: ['yatay_itis', 'egimli_itis', 'gogus_izole'], ek: [] },
-  { ad: 'Omuz', k: ['dikey_itis', 'yan_omuz', 'arka_omuz'], ek: [] },
-  { ad: 'Arka kol', k: ['triceps'], ek: ['dar_sinav'] },
-  { ad: 'Sırt', k: ['yatay_cekis', 'tek_kol_cekis', 'dikey_cekis'], ek: ['superman'] },
-  { ad: 'Ön kol', k: ['biceps', 'biceps2'], ek: [] },
-  { ad: 'Ön bacak', k: ['squat', 'tek_bacak', 'hamle'], ek: ['ziplamali_squat'] },
-  { ad: 'Arka bacak ve kalça', k: ['hinge', 'kopru', 'kalca_izole'], ek: [] },
+  { ad: 'Göğüs', k: ['yatay_itis', 'egimli_itis', 'gogus_izole', 'p6_gogus1', 'p6_gogus2', 'p6_gogus3', 'p6_fly'], ek: [] },
+  { ad: 'Omuz', k: ['dikey_itis', 'yan_omuz', 'arka_omuz', 'p6_omuz', 'p6_omuz2', 'p6_yanomuz', 'p6_yanomuz2', 'p6_arkaomuz', 'p6_arkaomuz2'], ek: [] },
+  { ad: 'Arka kol', k: ['triceps', 'p6_triceps', 'p6_triceps2', 'p6_triceps3'], ek: ['dar_sinav'] },
+  { ad: 'Sırt', k: ['yatay_cekis', 'tek_kol_cekis', 'dikey_cekis', 'p6_kurek', 'p6_tekkurek', 'p6_lat', 'p6_pullover', 'p6_shrug'], ek: ['superman'] },
+  { ad: 'Ön kol', k: ['biceps', 'biceps2', 'p6_biceps', 'p6_cekic', 'p6_biceps2', 'p6_biceps3'], ek: [] },
+  { ad: 'Ön bacak', k: ['squat', 'tek_bacak', 'hamle', 'p6_bulgar', 'p6_goblet'], ek: ['ziplamali_squat'] },
+  { ad: 'Arka bacak ve kalça', k: ['hinge', 'kopru', 'kalca_izole', 'p6_rdl', 'p6_hamcurl', 'p6_kopru'], ek: [] },
   { ad: 'Baldır', k: ['kalf'], ek: [] },
   { ad: 'Karın', k: ['karin_a', 'karin_b', 'karin_c'], ek: ['mekik', 'dag_tirmanisi'] },
 ];
@@ -148,7 +150,7 @@ function applySwapToWorkout(gun, pk) {
   // devam eden antrenman bu günse, o hareketi de güncelle
   if (!S.aktif || S.aktif.gun !== gun) return;
   const e = S.aktif.ex.find(x => x.pk === pk); const it = planDay(gun).find(x => x.pk === pk); if (!e || !it || e.id === it.id) return;
-  const ex = EX[it.id], prev = lastSets(it.id), kg = isWeighted(ex) ? (S.agirlik[it.id] || '') : null;
+  const ex = EX[it.id], prev = lastSets(it.id), kg = isWeighted(ex) ? varsayilanKg(it.id) : null;
   Object.assign(e, { id: it.id, range: it.range, rest: it.rest, sets: e.sets.map((_, i) => ({ r: prev[i]?.r ?? it.range[0], kg, done: false })) });
   save();
 }
@@ -160,7 +162,10 @@ function estMin(items) {
   items.forEach(x => { const work = EX[x.id].tip === 'sure' ? x.range[1] : x.range[1] * 3.5; s += x.sets * (work + x.rest) + 30; });
   return Math.round(s / 60);
 }
-function weekPlan() { return DUZEN[S.profil.gun] || DUZEN[5]; }
+function planKey(p = S.profil) { return p.program === '6b' ? '6b' : p.gun; }
+function weekPlan() { return DUZEN[planKey()] || DUZEN[5]; }
+const sabitMi = () => !!(S.profil && S.profil.sabit && S.profil.ekip.dambil);
+const varsayilanKg = id => sabitMi() ? (S.profil.dambilKg || '') : (S.agirlik[id] || '');
 function logsOn(dstr) { return S.logs.filter(l => l.tarih === dstr); }
 function weekLogs(ws = weekStart()) { const a = ds(ws), b = ds(addDays(ws, 6)); return S.logs.filter(l => l.tarih >= a && l.tarih <= b); }
 function nextDayKeyToday() {
@@ -201,13 +206,14 @@ function renderOnboard() {
   $('#obSave').onclick = () => {
     readProfilForm(OB);
     if (!OB.yas || !OB.boy || !OB.kilo) return toast('Yaş, boy ve kilo gerekli');
-    S.profil = OB; S.kilo.push({ t: today(), kg: OB.kilo }); save();
+    S.profil = OB; S.mig13 = true; S.kilo.push({ t: today(), kg: OB.kilo }); save();
     $('#tabs').classList.remove('hidden'); $('#btnSettings').classList.remove('hidden');
     go('bugun'); toast('Planın hazır! İlk olarak "Öğren" sekmesindeki temel bilgilere göz at.', 4500);
   };
 }
 function profilForm(p) {
-  const gunOpt = [3, 4, 5, 6].map(g => `<label class="opt ${p.gun === g ? 'on' : ''}" data-gun="${g}"><b>${g} gün</b>${g === 5 ? ' <span class="chip on">Önerilen</span>' : ''}<div class="xs mut">${DUZEN_ACIKLAMA[g]}</div></label>`).join('');
+  const pk = planKey(p);
+  const gunOpt = [3, 4, 5, 6, '6b'].map(g => `<label class="opt ${pk === g ? 'on' : ''}" data-gun="${g}"><b>${g === '6b' ? '6 gün · tek bacak günü' : g + ' gün'}</b>${g === 5 ? ' <span class="chip">Yeni başlayanlara</span>' : ''}<div class="xs mut">${DUZEN_ACIKLAMA[g]}</div></label>`).join('');
   return `<div class="card col">
     <h3>Kişisel bilgiler</h3>
     <label class="sm">Adın (isteğe bağlı)<input id="fAd" value="${esc(p.ad)}"></label>
@@ -229,16 +235,20 @@ function profilForm(p) {
   <div class="card col"><h3>Evdeki ekipmanın</h3>
     <div class="xs mut">Hiçbiri yoksa boş bırak; plan sadece vücut ağırlığı, sandalye ve havlu ile hazırlanır.</div>
     ${Object.keys(EKIP_AD).map(k => `<label class="ck"><input type="checkbox" data-ekip="${k}" ${p.ekip[k] ? 'checked' : ''}>${EKIP_AD[k]}</label>`).join('')}
+    <div class="grid2"><label class="sm">Dambıl ağırlığı (tek, kg)<input id="fDkg" type="number" inputmode="decimal" step="0.5" value="${p.dambilKg || ''}" placeholder="ör. 7"></label>
+    <label class="ck" style="align-self:end"><input type="checkbox" id="fSabit" ${p.sabit ? 'checked' : ''}>Ağırlığı artıramıyorum</label></div>
+    <div class="xs mut">"Ağırlığı artıramıyorum" seçiliyse uygulama ağırlık artırmanı istemez; ilerlemeyi tekrar, tempo ve tekniklerle sağlar.</div>
   </div>`;
 }
 function bindProfilForm(p) {
-  document.querySelectorAll('[data-gun]').forEach(el => el.onclick = () => { p.gun = +el.dataset.gun; document.querySelectorAll('[data-gun]').forEach(x => x.classList.toggle('on', x === el)); });
+  document.querySelectorAll('[data-gun]').forEach(el => el.onclick = () => { const v = el.dataset.gun; p.gun = v === '6b' ? 6 : +v; p.program = v === '6b' ? '6b' : 'std'; document.querySelectorAll('[data-gun]').forEach(x => x.classList.toggle('on', x === el)); });
   const s = $('#fSure'); s.oninput = () => $('#sureV').textContent = s.value;
 }
 function readProfilForm(p) {
   p.ad = $('#fAd').value.trim(); p.yas = +$('#fYas').value; p.boy = +$('#fBoy').value; p.kilo = +$('#fKilo').value;
   p.cinsiyet = $('#fCins').value; p.hedef = $('#fHedef').value; p.sure = +$('#fSure').value;
   document.querySelectorAll('[data-ekip]').forEach(c => p.ekip[c.dataset.ekip] = c.checked);
+  p.dambilKg = +$('#fDkg').value || null; p.sabit = $('#fSabit').checked;
 }
 
 // ---------- BUGÜN ----------
@@ -298,7 +308,7 @@ function vPlan() {
   const ws = weekStart(), plan = weekPlan(), t = dow(new Date());
   const ekipler = Object.keys(EKIP_AD).filter(k => S.profil.ekip[k]).map(k => EKIP_AD[k]);
   return `<h2>Haftalık Plan</h2>
-  <div class="card sm"><div><b>${S.profil.gun} gün/hafta</b> · ${DUZEN_ACIKLAMA[S.profil.gun]}</div>
+  <div class="card sm"><div><b>${S.profil.gun} gün/hafta</b> · ${DUZEN_ACIKLAMA[planKey()]}</div>${sabitMi() ? `<div class="xs" style="margin-top:6px">🏋️ Dambıl: ${S.profil.dambilKg} kg (sabit). İlerleme tekrar sayısı, tempo ve tekniklerle sağlanır.</div>` : ''}
    <div class="mut xs" style="margin-top:6px">Ekipman: ${ekipler.length ? ekipler.join(', ') : 'Yok (vücut ağırlığı)'} · Hacim ayarı: ${S.hacim > 0 ? '+1 set' : S.hacim < 0 ? '−1 set' : 'normal'}</div></div>
   ${plan.map((k, i) => {
     const d = addDays(ws, i), done = logsOn(ds(d));
@@ -356,7 +366,7 @@ function startWorkout(dayKey) {
   const items = planDay(dayKey);
   S.aktif = { gun: dayKey, start: Date.now(), adim: 0, isinma: [], soguma: [],
     ex: items.map(x => {
-      const ex = EX[x.id]; const prev = lastSets(x.id); const kg = isWeighted(ex) ? (S.agirlik[x.id] ? S.agirlik[x.id] + (S.artir[x.id] ? 2 : 0) : '') : null;
+      const ex = EX[x.id]; const prev = lastSets(x.id); const kg = isWeighted(ex) ? (sabitMi() ? varsayilanKg(x.id) : S.agirlik[x.id] ? S.agirlik[x.id] + (S.artir[x.id] ? 2 : 0) : '') : null;
       return { id: x.id, pk: x.pk, range: x.range, rest: x.rest, sets: Array.from({ length: x.sets }, (_, i) => ({ r: prev[i]?.r ?? x.range[0], kg, done: false })) };
     }) };
   save(); closeModal(); resumeWorkout();
@@ -394,8 +404,10 @@ function renderW() {
      ${animHtml(ex, 'large')}
      <div class="row" style="margin:10px 0"><button class="btn sec small" style="flex:1" onclick="openEx('${e.id}','${e.pk}')">📖 Nasıl yapılır</button><button class="btn sec small" style="flex:1" onclick="openSwap('${W.gun}','${e.pk}')">🔄 Değiştir</button><a class="yt" style="flex:1;padding:7px;font-size:13px" href="${ytUrl(ex)}" target="_blank" rel="noopener">▶ Video</a></div>
      ${sideNote}
-     ${w && !S.agirlik[e.id] ? '<div class="infobox" style="margin-bottom:8px">İlk kez yapıyorsun: 8–12 tekrarı zorlanarak ama düzgün formla yapabileceğin bir ağırlık seç. Emin değilsen hafif başla.</div>' : ''}
-     ${w && S.artir[e.id] ? '<div class="okbox" style="margin-bottom:8px">Geçen sefer tüm setleri tamamladın → ağırlığı 2 kg artırdık. Ağır gelirse düşür.</div>' : ''}
+     ${(S.teknik || {})[e.id] ? `<div class="okbox" style="margin-bottom:8px">🔥 <b>İlerleme tekniği:</b> ${TEKNIK[S.teknik[e.id]]}</div>` : ''}
+     ${w && sabitMi() ? `<div class="xs mut" style="margin-bottom:6px">Hedef: ${e.range[0]}–${e.range[1]} tekrar, son 1–2 tekrar çok zor olmalı. İniş 3 saniye.</div>` : ''}
+     ${w && !sabitMi() && !S.agirlik[e.id] ? '<div class="infobox" style="margin-bottom:8px">İlk kez yapıyorsun: 8–12 tekrarı zorlanarak ama düzgün formla yapabileceğin bir ağırlık seç. Emin değilsen hafif başla.</div>' : ''}
+     ${w && !sabitMi() && S.artir[e.id] ? '<div class="okbox" style="margin-bottom:8px">Geçen sefer tüm setleri tamamladın → ağırlığı 2 kg artırdık. Ağır gelirse düşür.</div>' : ''}
      <div class="setrow ${w ? '' : 'nokg'} xs mut"><span>Set</span><span style="text-align:center">${isS ? 'Saniye' : 'Tekrar'}</span>${w ? '<span style="text-align:center">kg</span>' : ''}<span></span></div>
      ${e.sets.map((s, i) => `<div class="setrow ${w ? '' : 'nokg'} ${s.done ? 'done' : ''}"><span class="n">${i + 1}</span>
        <input type="number" inputmode="numeric" value="${s.r}" onchange="setVal(${st},${i},'r',this.value)">
@@ -452,9 +464,19 @@ function finishWorkout(his) {
     const ex = EX[e.id], [mn, mx] = e.range;
     const allTop = e.sets.length && e.sets.every(s => s.done && +s.r >= mx);
     const allLow = done.length && done.every(s => +s.r < mn);
+    const c0 = e.pk && PATTERN[e.pk] ? exFor(e.pk) : null;
+    const zincirde = c0 && c0.id === e.id && !c0.ch.ayni;
+    const teknikArtir = () => { S.teknik = S.teknik || {}; const t = S.teknik[e.id] || 0;
+      if (t < TEKNIK.length - 1) { S.teknik[e.id] = t + 1; msgs.push(`🔥 <b>${ex.ad}</b>: Tüm setlerde ${mx} tekrar! Sonraki sefer yeni teknik: ${TEKNIK[t + 1]}`); }
+      else msgs.push(`🏆 <b>${ex.ad}</b>: Tüm tekniklerle tavanı yakaladın. 🔄 ile daha zor bir hareket seçebilir ya da daha ağır dambıl düşünebilirsin.`); };
     if (isWeighted(ex)) {
       const kgs = done.map(s => +s.kg).filter(Boolean); if (kgs.length) S.agirlik[e.id] = Math.max(...kgs);
-      S.artir[e.id] = !!allTop; if (allTop) msgs.push(`⬆️ <b>${ex.ad}</b>: Tüm setlerde ${mx} tekrar! Sonraki sefer ağırlığı 2 kg artıracağız.`);
+      if (sabitMi()) {
+        S.artir[e.id] = false;
+        if (allTop) { if (zincirde && c0.lv < c0.max) { S.levels[e.pk] = c0.lv + 1; msgs.push(`🚀 <b>${ex.ad}</b> tamam! Sonraki sefer daha zor hali: <b>${EX[c0.ch.list[c0.lv + 1]].ad}</b>`); } else teknikArtir(); }
+      } else { S.artir[e.id] = !!allTop; if (allTop) msgs.push(`⬆️ <b>${ex.ad}</b>: Tüm setlerde ${mx} tekrar! Sonraki sefer ağırlığı 2 kg artıracağız.`); }
+    } else if (allTop && (!zincirde || c0.lv >= c0.max) && ex.ekip.includes('bant')) {
+      teknikArtir();
     } else if (e.pk && PATTERN[e.pk]) {
       const c = exFor(e.pk);
       if (c.id === e.id && !c.ch.ayni) {
@@ -698,8 +720,14 @@ function resetLevels() { if (!confirm('Seviyeler başlangıca dönsün mü?')) r
 function resetAll() { if (!confirm('TÜM veriler (antrenmanlar, kilo, beslenme) kalıcı olarak silinecek. Emin misin?')) return; localStorage.removeItem(KEY); S = defState(); OB = null; closeModal(); render(); }
 
 // ---------- Başlat ----------
+// Sürüm 1.3: kullanıcının istediği 6 gün / tek bacak günü programına bir kez geçiş
+if (S.profil && !S.mig13) {
+  Object.assign(S.profil, { gun: 6, program: '6b', dambilKg: 7, sabit: true });
+  S.profil.ekip.dambil = true; S.profil.ekip.bant = true; S.hacim = 0; S.kolaySay = 0; S.mig13 = true; save();
+  setTimeout(() => toast('Yeni programın hazır: 6 gün, tek bacak günü (2×7 kg dambıl + bant). Ayarlar\'dan değiştirebilirsin.', 6000), 400);
+}
 render();
-const SURUM = '1.2';
+const SURUM = '1.3';
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   // yeni sürüm bulununca sayfayı bir kez yenile
   const hadCtrl = !!navigator.serviceWorker.controller; let reloaded = false;

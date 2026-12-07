@@ -485,3 +485,173 @@ const OGREN = [
   { b: 'Ekipman tavsiyesi', t: 'Evde vücut ağırlığıyla başlamak tamamen yeterli. Gelişim hızlansın istersen öncelik sırası: <b>1) Kapıya takılan barfiks barı</b> (sırt ve ön kol için en büyük fark), <b>2) Ayarlanabilir dambıl seti</b> (2–20 kg), <b>3) Direnç bandı seti</b> (ucuz ve çok yönlü). Ayarlar menüsünden ekipmanını işaretlediğinde plan otomatik güncellenir.' },
   { b: 'Önemli not', t: 'Bu uygulama genel bilgi ve öneri sunar; doktor, diyetisyen veya antrenör yerine geçmez. Göğüs ağrısı, baş dönmesi veya nefes darlığı olursa hemen dur.' },
 ];
+
+// ===== 6 GÜN · TEK BACAK GÜNÜ PROGRAMI (sabit 2×7 kg dambıl + direnç bandı) =====
+Object.assign(EX, {
+  bantli_sinav: { ad: 'Bantlı Şınav', kas: 'Göğüs, ön omuz, arka kol', img: 'Pushups', tip: 'tekrar', tur: 'bilesik', ekip: ['bant'],
+    adim: ['Bandı sırtının arkasından (kürek kemiklerinin üstünden) geçir, uçlarını avuçlarınla yere bastır.', 'Normal şınav pozisyonu al, vücut düz, karın sıkı.', '3 saniyede in; yukarı çıkarken bant gerildikçe direnç artar.', 'Son sette tükenince bandı çıkar, normal şınavla devam et (drop set).'],
+    hata: 'Bandın elin altından kayması; bandı avuçla sıkıca bastır.' },
+  dambil_ustu_sinav: { ad: 'Dambıl Üstünde Derin Şınav', kas: 'Göğüs (esneme), arka kol', img: 'Pushups', tip: 'tekrar', tur: 'bilesik', ekip: ['dambil'], vucut: true,
+    adim: ['İki dambılı omuz genişliğinde yere koy, saplarından tut (bilekler düz).', 'Şınav pozisyonu al.', 'Göğsün dambıl seviyesinin altına inecek kadar derin ve yavaş in.', 'İterek kalk.'],
+    hata: 'Dambılların yuvarlanması; altıgen dambıl veya halı üstünde yap.' },
+  bant_dambil_omuz: { ad: 'Bant + Dambıl Omuz Press', kas: 'Omuz, arka kol', img: 'Standing_Dumbbell_Press', tip: 'tekrar', tur: 'bilesik', ekip: ['dambil', 'bant'],
+    adim: ['Bandın ortasına bas, bant uçlarını dambıllarla birlikte tut.', 'Dambıllar omuz hizasında, karın ve kalça sıkı.', 'Yukarı it; tepede bant direnci artırır.', '3 saniyede indir.'],
+    hata: 'Geriye yaslanarak itmek.' },
+  arnold_press: { ad: 'Arnold Press', kas: 'Omuz (ön ve yan), arka kol', img: 'Arnold_Dumbbell_Press', tip: 'tekrar', tur: 'bilesik', ekip: ['dambil'],
+    adim: ['Dambılları göğüs önünde, avuçlar sana bakacak şekilde tut.', 'Yukarı iterken avuçları dışa doğru çevir.', 'İnerken ters hareketle başlangıca dön.'],
+    hata: 'Hızlı ve kontrolsüz döndürmek.' },
+  dambil_skull: { ad: 'Yerde Dambıl Skullcrusher', kas: 'Arka kol', img: 'Lying_Dumbbell_Tricep_Extension', tip: 'tekrar', tur: 'izole', ekip: ['dambil'],
+    adim: ['Yere sırtüstü uzan, dambıllar kollar düz şekilde yukarıda.', 'Dirsekleri sabit tutup dambılları 3 saniyede başının yanlarına indir.', 'Arka kolla kolları düzleştir.'],
+    hata: 'Dirsekleri yanlara açmak.' },
+  bant_dambil_kurek: { ad: 'Bant + Dambıl Kürek', kas: 'Sırt, arka omuz, ön kol', img: 'Bent_Over_Two-Dumbbell_Row', tip: 'tekrar', tur: 'bilesik', ekip: ['dambil', 'bant'],
+    adim: ['Bandın ortasına bas, bant uçlarını dambıllarla birlikte tut.', 'Kalçadan öne eğil, sırt düz.', 'Karnına doğru çek, kürek kemiklerini sık, 1 sn bekle.', '3 saniyede indir.'],
+    hata: 'Sırtı kamburlaştırmak.' },
+  bant_ters_fly: { ad: 'Bantla Ters Fly', kas: 'Arka omuz, üst sırt', img: 'Back_Flyes_-_With_Bands', tip: 'tekrar', tur: 'izole', ekip: ['bant'],
+    adim: ['Bandı önünde, kollar düz tut (veya bir direğe sabitle).', 'Kolları yanlara ve geriye aç, kürek kemiklerini sık.', 'Yavaşça geri getir.'],
+    hata: 'Omuzları kulağa kaldırmak.' },
+  bant_cekic: { ad: 'Bantla Çekiç Curl', kas: 'Ön kol, önkol', img: null, tip: 'tekrar', tur: 'izole', ekip: ['bant'],
+    adim: ['Bandın ortasına bas, avuçlar birbirine bakacak şekilde tut.', 'Dirsekler sabit, eller omza gelene kadar çek.', 'Yavaş bırak.'],
+    hata: 'Dirsekleri öne kaydırmak.' },
+  konsantrasyon_curl: { ad: 'Konsantrasyon Curl', kas: 'Ön kol', img: 'Concentration_Curls', tip: 'tekrar', tur: 'izole', ekip: ['dambil'],
+    adim: ['Otur, dirseğini uyluğunun iç tarafına daya.', 'Dambılı omzuna doğru kaldır, tepede sık.', '4 saniyede indir. Her kol ayrı.'],
+    hata: 'Gövdeyle yardım etmek.' },
+  dambil_shrug: { ad: 'Dambıl Shrug (Omuz Silkme)', kas: 'Trapez (boyun-omuz arası)', img: 'Dumbbell_Shrug', tip: 'tekrar', tur: 'izole', ekip: ['dambil'],
+    adim: ['Dambıllar yanlarda, dik dur.', 'Omuzları kulaklarına doğru kaldır, 2 sn sık.', 'Yavaş indir.'],
+    hata: 'Omuzları döndürmek; sadece yukarı-aşağı.' },
+  dambil_pullover: { ad: 'Yerde Dambıl Pullover', kas: 'Sırt (kanat), göğüs', img: 'Bent-Arm_Dumbbell_Pullover', tip: 'tekrar', tur: 'bilesik', ekip: ['dambil'],
+    adim: ['Yere sırtüstü uzan, tek dambılı iki elle göğsün üstünde tut.', 'Dirsekler hafif bükük, dambılı başının arkasına doğru yavaşça indir.', 'Sırt kaslarınla göğsün üstüne geri getir.'],
+    hata: 'Beli yerden kaldırmak.' },
+  dambil_bulgar: { ad: 'Dambıllı Bulgar Split Squat', kas: 'Ön bacak, kalça', img: 'Split_Squat_with_Dumbbells', tip: 'tekrar', tur: 'bilesik', ekip: ['dambil'],
+    adim: ['Arka ayağının üstünü koltuk/sandalyeye koy, ellerde dambıllar.', 'Kısa adım: ön diz parmak ucunu geçebilir → ön bacak çalışır. Uzun adım: kaval kemiği dik → kalça çalışır.', 'Arka diz yere yaklaşana kadar 3 saniyede in.', 'Ön topuktan iterek kalk. Her bacak ayrı.'],
+    hata: 'Ön ayağı sandalyeye çok yakın koymak, dengeyi kaybetmek.' },
+  goblet_squat: { ad: 'Topuk Yükseltilmiş Goblet Squat', kas: 'Ön bacak', img: null, tip: 'tekrar', tur: 'bilesik', ekip: ['dambil'],
+    adim: ['Topuklarının altına 2–3 cm kalınlığında kitap koy.', 'İki dambılı göğsünün önünde tut.', 'Gövde dik, derin squat yap (3 sn iniş).', 'Topuklardan iterek kalk.'],
+    hata: 'Dizlerin içe çökmesi.' },
+  bant_hamstring: { ad: 'Bantla Yatarak Hamstring Curl', kas: 'Arka bacak', img: null, tip: 'tekrar', tur: 'izole', ekip: ['bant'],
+    adim: ['Bandı sağlam bir mobilyanın ayağına bağla, diğer ucunu ayak bileklerine geçir.', 'Yüzüstü uzan.', 'Topuklarını kalçana doğru çek, 1 sn sık.', 'Yavaşça düzleştir.'],
+    hata: 'Kalçayı yerden kaldırmak.' },
+  dambil_tek_kopru: { ad: 'Dambıllı Tek Bacak Kalça Köprüsü', kas: 'Kalça, arka bacak', img: 'Single_Leg_Glute_Bridge', tip: 'tekrar', tur: 'izole', ekip: ['dambil'],
+    adim: ['Sırtüstü uzan, dambılı kasığının üstüne koy ve tut.', 'Bir bacağı havaya kaldır, diğer topuktan iterek kalçayı kaldır.', 'Tepede 1–2 sn sık, yavaş in. Her bacak ayrı.'],
+    hata: 'Belden kaldırmak.' },
+});
+
+Object.assign(PATTERN, {
+  p6_gogus1: { ad: 'Göğüs (Ana)', zincir: [
+    { ekip: ['bant'], list: ['sinav', 'bantli_sinav', 'yuksek_sinav', 'patlayici_sinav'] },
+    { ekip: [], list: ['egimli_sinav', 'sinav', 'yuksek_sinav', 'patlayici_sinav'] } ] },
+  p6_gogus2: { ad: 'Göğüs (Dambıl)', zincir: [
+    { ekip: ['dambil'], list: ['dambil_yer_press'] },
+    { ekip: [], list: ['genis_sinav'] } ] },
+  p6_gogus3: { ad: 'Göğüs (Derin)', zincir: [
+    { ekip: ['dambil'], list: ['dambil_ustu_sinav'] },
+    { ekip: [], list: ['sinav', 'yuksek_sinav'] } ] },
+  p6_fly: { ad: 'Göğüs Açış', zincir: [
+    { ekip: ['dambil'], list: ['dambil_fly'] },
+    { ekip: [], list: ['genis_sinav'] } ] },
+  p6_omuz: { ad: 'Omuz İtişi', zincir: [
+    { ekip: ['dambil', 'bant'], list: ['dambil_omuz_press', 'bant_dambil_omuz'] },
+    { ekip: ['dambil'], list: ['dambil_omuz_press'] },
+    { ekip: [], list: ['pike_sinav', 'yuksek_pike_sinav', 'amuda_sinav'] } ] },
+  p6_omuz2: { ad: 'Omuz (Arnold)', zincir: [
+    { ekip: ['dambil'], list: ['arnold_press'] },
+    { ekip: [], list: ['pike_sinav', 'yuksek_pike_sinav'] } ] },
+  p6_yanomuz: { ad: 'Yan Omuz', zincir: [
+    { ekip: ['dambil'], list: ['dambil_yana_acis'] },
+    { ekip: ['bant'], list: ['bant_yana_acis'] },
+    { ekip: [], list: ['sinav_yan_plank'] } ] },
+  p6_yanomuz2: { ad: 'Yan Omuz (Bant)', zincir: [
+    { ekip: ['bant'], list: ['bant_yana_acis'] },
+    { ekip: ['dambil'], list: ['dambil_yana_acis'] },
+    { ekip: [], list: ['sinav_yan_plank'] } ] },
+  p6_arkaomuz: { ad: 'Arka Omuz', zincir: [
+    { ekip: ['bant'], list: ['bant_acma', 'bant_ters_fly'] },
+    { ekip: ['dambil'], list: ['dambil_ters_fly'] },
+    { ekip: [], list: ['yerde_ytw'] } ] },
+  p6_arkaomuz2: { ad: 'Arka Omuz (Dambıl)', zincir: [
+    { ekip: ['dambil'], list: ['dambil_ters_fly'] },
+    { ekip: ['bant'], list: ['bant_ters_fly'] },
+    { ekip: [], list: ['yerde_ytw'] } ] },
+  p6_triceps: { ad: 'Arka Kol', zincir: [
+    { ekip: ['dambil'], list: ['dambil_skull'] },
+    { ekip: ['bant'], list: ['bant_triceps'] },
+    { ekip: [], list: ['sandalye_dips', 'dar_sinav'] } ] },
+  p6_triceps2: { ad: 'Arka Kol (Kickback)', zincir: [
+    { ekip: ['dambil'], list: ['dambil_kickback'] },
+    { ekip: [], list: ['sandalye_dips', 'dar_sinav'] } ] },
+  p6_triceps3: { ad: 'Arka Kol (Bant)', zincir: [
+    { ekip: ['bant'], list: ['bant_triceps'] },
+    { ekip: ['dambil'], list: ['dambil_triceps'] },
+    { ekip: [], list: ['sandalye_dips', 'dar_sinav'] } ] },
+  p6_kurek: { ad: 'Sırt Kürek', zincir: [
+    { ekip: ['dambil', 'bant'], list: ['dambil_kurek', 'bant_dambil_kurek'] },
+    { ekip: ['dambil'], list: ['dambil_kurek'] },
+    { ekip: [], list: ['kapi_kurek', 'ters_kurek'] } ] },
+  p6_tekkurek: { ad: 'Tek Kol Kürek', zincir: [
+    { ekip: ['dambil'], list: ['tek_kol_kurek'] },
+    { ekip: [], list: ['kapi_kurek', 'ters_kurek'] } ] },
+  p6_lat: { ad: 'Lat Çekişi', zincir: [
+    { ekip: ['barfiks'], list: ['negatif_barfiks', 'chinup', 'barfiks'] },
+    { ekip: ['bant'], list: ['bant_lat'] },
+    { ekip: [], list: ['yerde_ytw'] } ] },
+  p6_pullover: { ad: 'Pullover', zincir: [
+    { ekip: ['dambil'], list: ['dambil_pullover'] },
+    { ekip: [], list: ['superman'] } ] },
+  p6_shrug: { ad: 'Trapez', zincir: [
+    { ekip: ['dambil'], list: ['dambil_shrug'] },
+    { ekip: [], list: ['superman'] } ] },
+  p6_biceps: { ad: 'Ön Kol', zincir: [
+    { ekip: ['dambil'], list: ['dambil_curl'] },
+    { ekip: ['bant'], list: ['bant_curl'] },
+    { ekip: [], list: ['havlu_curl'] } ] },
+  p6_cekic: { ad: 'Ön Kol (Çekiç)', zincir: [
+    { ekip: ['dambil'], list: ['cekic_curl'] },
+    { ekip: ['bant'], list: ['bant_cekic'] },
+    { ekip: [], list: ['havlu_curl'] } ] },
+  p6_biceps2: { ad: 'Ön Kol (Konsantrasyon)', zincir: [
+    { ekip: ['dambil'], list: ['konsantrasyon_curl'] },
+    { ekip: ['bant'], list: ['bant_curl'] },
+    { ekip: [], list: ['havlu_curl'] } ] },
+  p6_biceps3: { ad: 'Ön Kol (Bant)', zincir: [
+    { ekip: ['bant'], list: ['bant_curl'] },
+    { ekip: ['dambil'], list: ['dambil_curl'] },
+    { ekip: [], list: ['havlu_curl'] } ] },
+  p6_bulgar: { ad: 'Bulgar Split Squat', zincir: [
+    { ekip: ['dambil'], list: ['dambil_bulgar'] },
+    { ekip: [], list: ['split_squat', 'bulgar_squat'] } ] },
+  p6_goblet: { ad: 'Squat', zincir: [
+    { ekip: ['dambil'], list: ['goblet_squat'] },
+    { ekip: ['bant'], list: ['bant_squat'] },
+    { ekip: [], list: ['squat', 'ziplamali_squat'] } ] },
+  p6_rdl: { ad: 'Romen Deadlift', zincir: [
+    { ekip: ['dambil'], list: ['dambil_rdl'] },
+    { ekip: ['bant'], list: ['bant_good_morning'] },
+    { ekip: [], list: ['kalca_kopru', 'tek_bacak_kopru'] } ] },
+  p6_hamcurl: { ad: 'Arka Bacak Curl', zincir: [
+    { ekip: ['bant'], list: ['bant_hamstring'] },
+    { ekip: [], list: ['yer_hamstring'] } ] },
+  p6_kopru: { ad: 'Kalça Köprüsü', zincir: [
+    { ekip: ['dambil'], list: ['dambil_tek_kopru'] },
+    { ekip: [], list: ['kalca_kopru', 'tek_bacak_kopru'] } ] },
+});
+
+Object.assign(GUNLER, {
+  b6_itisA:  { ad: 'İtiş A (Göğüs-Omuz-Arka Kol)', kisa: 'İtiş A', renk: '#f59e0b', kaliplar: ['p6_gogus1', 'p6_gogus2', 'p6_omuz', 'p6_yanomuz', 'p6_triceps', 'karin_a'] },
+  b6_cekisA: { ad: 'Çekiş A (Sırt-Ön Kol)', kisa: 'Çekiş A', renk: '#a855f7', kaliplar: ['p6_kurek', 'p6_lat', 'p6_arkaomuz', 'p6_biceps', 'p6_cekic', 'p6_shrug'] },
+  b6_bacak:  { setler: [4, 4, 3, 3, 3, 4], ad: 'Bacak (Ön, Arka, Kalça, Baldır)', kisa: 'Bacak', renk: '#10b981', kaliplar: ['p6_bulgar', 'p6_rdl', 'p6_goblet', 'p6_hamcurl', 'p6_kopru', 'kalf'] },
+  b6_itisB:  { ad: 'İtiş B (Göğüs-Omuz-Arka Kol)', kisa: 'İtiş B', renk: '#fb923c', kaliplar: ['p6_gogus3', 'p6_fly', 'p6_omuz2', 'p6_yanomuz2', 'p6_triceps2', 'karin_b'] },
+  b6_cekisB: { ad: 'Çekiş B (Sırt-Ön Kol)', kisa: 'Çekiş B', renk: '#c084fc', kaliplar: ['p6_tekkurek', 'p6_pullover', 'p6_lat', 'p6_arkaomuz2', 'p6_biceps2', 'karin_c'] },
+  b6_kol:    { ad: 'Kol + Omuz + Karın', kisa: 'Kol', renk: '#4f8cff', kaliplar: ['p6_biceps3', 'p6_triceps3', 'p6_yanomuz', 'p6_arkaomuz', 'karin_a', 'karin_b'] },
+});
+DUZEN['6b'] = ['b6_itisA', 'b6_cekisA', 'b6_bacak', 'b6_itisB', 'b6_cekisB', 'b6_kol', null];
+DUZEN_ACIKLAMA['6b'] = 'İtiş A / Çekiş A / Bacak / İtiş B / Çekiş B / Kol-Omuz-Karın. Tek bacak günü var. Göğüs, sırt ve omuz haftada 2–3, kollar 3, bacak 1 kez çalışır. Sabit hafif dambıl ve bant için tasarlandı.';
+
+// Sabit ağırlıkta ilerleme teknikleri (ağırlık artırılamadığında)
+const TEKNIK = [
+  '',
+  'İnişi 3–4 saniyede yap (yavaş tempo). Aynı tekrar sayısı çok daha zor olacak.',
+  'Yavaş tempo + son sette <b>rest-pause</b>: tükenince 10–15 sn nefeslen, 3–5 tekrar daha yap; bunu 2 kez tekrarla.',
+  'Yavaş tempo + son sette <b>drop set</b>: tükenince hiç dinlenmeden daha kolay bir versiyona geç (bandı bırak / tek dambıl / vücut ağırlığı) ve yine tükenene kadar devam et.',
+];
+
+// 7 kg ile ağır gelebilecek izole hareketlerde tekrar aralığı
+EX.dambil_yana_acis.aralik = [8, 15]; EX.dambil_ters_fly.aralik = [10, 15]; EX.konsantrasyon_curl.aralik = [10, 15];
